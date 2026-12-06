@@ -1,33 +1,358 @@
-<!DOCTYPE html>
-<html lang="en" ng-app="memory-doctor">
-<head>
-    <meta charset="utf-8">
-    <title>memory-doctor</title>
-    <link rel="stylesheet" href="styles/vendors/bootstrap.min.css">
-    <link rel="stylesheet" href="styles/vendors/bootstrap-theme.min.css">
-</head>
-<body ng-controller="MainController">
-    <div class="container">
-        <div class="panel panel-danger">
-            <div class="panel-heading">
-                Memory doctor <span class="badge">{{ datetime | date:'HH:mm:ss' }}</span>
-            </div>
-            <div class="panel-body">Print some useful information about environment.</div>
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Memory doctor</title>
+    <meta
+      name="description"
+      content="Live view of the JavaScript heap and device details of your browser."
+    />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="canonical" href="https://piecioshka.github.io/memory-doctor/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Memory doctor" />
+    <meta
+      property="og:description"
+      content="Live view of the JavaScript heap and device details of your browser."
+    />
+    <meta
+      property="og:url"
+      content="https://piecioshka.github.io/memory-doctor/"
+    />
+    <meta
+      property="og:image"
+      content="https://piecioshka.github.io/memory-doctor/og-image.png"
+    />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script>
+      // Apply the theme before the first paint (key shared with src/theme.ts).
+      (function () {
+        var stored = null;
+        try {
+          stored = localStorage.getItem('memory-doctor:theme');
+        } catch (ignore) {}
+        var dark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        document.documentElement.dataset.theme =
+          stored === 'light' || stored === 'dark'
+            ? stored
+            : dark
+              ? 'dark'
+              : 'light';
+      })();
+    </script>
+    <script type="module" src="/src/main.ts"></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="./">
+        <svg class="brand-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <use href="#icon-memory" />
+        </svg>
+        <h1 class="brand-name" data-i18n="app.title">Memory doctor</h1>
+      </a>
+      <div class="topbar-actions">
+        <button
+          id="lang-toggle"
+          class="icon-button"
+          type="button"
+          data-i18n-label="topbar.lang"
+        >
+          <span class="flag" aria-hidden="true">🇵🇱</span>
+        </button>
+        <button
+          id="theme-toggle"
+          class="icon-button"
+          type="button"
+          data-i18n-label="topbar.theme"
+        >
+          <svg class="icon icon-moon" viewBox="0 0 24 24" aria-hidden="true">
+            <use href="#icon-moon" />
+          </svg>
+          <svg class="icon icon-sun" viewBox="0 0 24 24" aria-hidden="true">
+            <use href="#icon-sun" />
+          </svg>
+        </button>
+        <a
+          class="icon-button"
+          href="https://github.com/piecioshka/memory-doctor"
+          data-i18n-label="topbar.github"
+        >
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+            <use href="#icon-github" />
+          </svg>
+        </a>
+      </div>
+    </header>
 
-            <ul class="list-group">
-                <li ng-repeat="item in list" class="list-group-item">
-                    <p>
-                        <span class="label label-default label-{{ item.type }}">{{ item.label }}</span>
-                        {{ item.value | formatSize }}
-                    </p>
-                </li>
-            </ul>
+    <main class="page">
+      <section class="section" aria-labelledby="heap-title">
+        <div class="section-header">
+          <h2 id="heap-title" class="section-title" data-i18n="heap.title">
+            JavaScript heap
+          </h2>
+          <p class="updated">
+            <span data-i18n="heap.updated">Updated</span>
+            <time id="updated-at" class="mono">-</time>
+          </p>
+          <button
+            id="pause-toggle"
+            class="button"
+            type="button"
+            aria-pressed="false"
+          >
+            <svg class="icon icon-pause" viewBox="0 0 24 24" aria-hidden="true">
+              <use href="#icon-pause" />
+            </svg>
+            <svg class="icon icon-play" viewBox="0 0 24 24" aria-hidden="true">
+              <use href="#icon-play" />
+            </svg>
+            <span id="pause-label">Pause</span>
+          </button>
         </div>
-    </div>
 
-    <script src="scripts/vendors/angular/angular.js"></script>
-    <script src="scripts/core/app.js"></script>
-    <script src="scripts/core/controller/main.js"></script>
-    <script src="scripts/core/filter/format-size.js"></script>
-</body>
+        <p
+          id="heap-unsupported"
+          class="notice"
+          data-i18n="heap.unsupported"
+          hidden
+        >
+          This browser does not report heap size.
+        </p>
+
+        <div id="heap-details" class="heap-details">
+          <div class="stats">
+            <article class="stat">
+              <h3 class="stat-label" data-i18n="heap.used">Used</h3>
+              <p id="heap-used" class="stat-value mono">-</p>
+              <p class="stat-hint" data-i18n="heap.usedHint">
+                Memory taken by live objects
+              </p>
+            </article>
+            <article class="stat">
+              <h3 class="stat-label" data-i18n="heap.total">Allocated</h3>
+              <p id="heap-total" class="stat-value mono">-</p>
+              <p class="stat-hint" data-i18n="heap.totalHint">
+                Heap reserved by the engine
+              </p>
+            </article>
+            <article class="stat">
+              <h3 class="stat-label" data-i18n="heap.limit">Limit</h3>
+              <p id="heap-limit" class="stat-value mono">-</p>
+              <p class="stat-hint" data-i18n="heap.limitHint">
+                Maximum heap size for this page
+              </p>
+            </article>
+          </div>
+
+          <div class="card">
+            <div class="usage-header">
+              <span data-i18n="heap.usage">Used of the limit</span>
+              <span id="heap-usage" class="mono">-</span>
+            </div>
+            <progress
+              id="heap-progress"
+              class="usage-bar"
+              max="1"
+              value="0"
+            ></progress>
+          </div>
+
+          <figure class="card chart">
+            <figcaption class="chart-caption">
+              <span data-i18n="heap.chart"
+                >Used and allocated heap, last 2 minutes</span
+              >
+              <span class="legend">
+                <span class="legend-item legend-used" data-i18n="heap.chartUsed"
+                  >Used</span
+                >
+                <span
+                  class="legend-item legend-total"
+                  data-i18n="heap.chartTotal"
+                  >Allocated</span
+                >
+              </span>
+            </figcaption>
+            <svg
+              class="chart-svg"
+              viewBox="0 0 600 160"
+              preserveAspectRatio="none"
+              aria-hidden="true"
+            >
+              <path id="chart-total" class="chart-line chart-line-total" d="" />
+              <path id="chart-used" class="chart-line chart-line-used" d="" />
+            </svg>
+          </figure>
+
+          <p class="note" data-i18n="heap.note">
+            Values come from performance.memory.
+          </p>
+        </div>
+      </section>
+
+      <section class="section" aria-labelledby="device-title">
+        <div class="section-header">
+          <h2 id="device-title" class="section-title" data-i18n="device.title">
+            Device
+          </h2>
+        </div>
+        <dl class="card details">
+          <div class="detail">
+            <dt data-i18n="device.browser">Browser</dt>
+            <dd id="device-browser">-</dd>
+          </div>
+          <div class="detail">
+            <dt data-i18n="device.platform">Platform</dt>
+            <dd id="device-platform">-</dd>
+          </div>
+          <div class="detail">
+            <dt data-i18n="device.cpu">CPU threads</dt>
+            <dd id="device-cpu" class="mono">-</dd>
+          </div>
+          <div class="detail">
+            <dt>
+              <span data-i18n="device.memory">Device memory</span>
+              <span class="detail-hint" data-i18n="device.memoryHint"
+                >Approximate, rounded by the browser</span
+              >
+            </dt>
+            <dd id="device-memory" class="mono">-</dd>
+          </div>
+          <div class="detail">
+            <dt data-i18n="device.userAgent">User-Agent</dt>
+            <dd id="device-ua" class="mono user-agent">-</dd>
+          </div>
+        </dl>
+      </section>
+    </main>
+
+    <dialog id="help-dialog" class="dialog" aria-labelledby="help-title">
+      <h2 id="help-title" class="dialog-title" data-i18n="help.title">
+        Keyboard shortcuts
+      </h2>
+      <dl class="shortcuts">
+        <div class="shortcut">
+          <dt><kbd>?</kbd></dt>
+          <dd data-i18n="help.show">Show this list</dd>
+        </div>
+        <div class="shortcut">
+          <dt><kbd>P</kbd></dt>
+          <dd data-i18n="help.pause">Pause or resume updates</dd>
+        </div>
+        <div class="shortcut">
+          <dt><kbd>D</kbd></dt>
+          <dd data-i18n="help.theme">Toggle theme</dd>
+        </div>
+        <div class="shortcut">
+          <dt><kbd>L</kbd></dt>
+          <dd data-i18n="help.lang">Switch language</dd>
+        </div>
+        <div class="shortcut">
+          <dt><kbd>Esc</kbd></dt>
+          <dd data-i18n="help.close">Close</dd>
+        </div>
+      </dl>
+      <form method="dialog">
+        <button class="button" type="submit" data-i18n="help.close">
+          Close
+        </button>
+      </form>
+    </dialog>
+
+    <svg class="sprite" aria-hidden="true">
+      <symbol
+        id="icon-memory"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path d="M6 19v-3" />
+        <path d="M10 19v-3" />
+        <path d="M14 19v-3" />
+        <path d="M18 19v-3" />
+        <path d="M8 11V9" />
+        <path d="M16 11V9" />
+        <path d="M12 11V9" />
+        <path d="M2 15h20" />
+        <path
+          d="M2 7a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v1.1a2 2 0 0 0 0 3.837V17a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-5.1a2 2 0 0 0 0-3.837Z"
+        />
+      </symbol>
+      <symbol
+        id="icon-sun"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <circle cx="12" cy="12" r="4" />
+        <path d="M12 2v2" />
+        <path d="M12 20v2" />
+        <path d="m4.93 4.93 1.41 1.41" />
+        <path d="m17.66 17.66 1.41 1.41" />
+        <path d="M2 12h2" />
+        <path d="M20 12h2" />
+        <path d="m6.34 17.66-1.41 1.41" />
+        <path d="m19.07 4.93-1.41 1.41" />
+      </symbol>
+      <symbol
+        id="icon-moon"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+      </symbol>
+      <symbol
+        id="icon-github"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <path
+          d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"
+        />
+        <path d="M9 18c-4.51 2-5-2-7-2" />
+      </symbol>
+      <symbol
+        id="icon-pause"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <rect x="14" y="4" width="4" height="16" rx="1" />
+        <rect x="6" y="4" width="4" height="16" rx="1" />
+      </symbol>
+      <symbol
+        id="icon-play"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+      >
+        <polygon points="6 3 20 12 6 21 6 3" />
+      </symbol>
+    </svg>
+  </body>
 </html>
