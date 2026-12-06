@@ -19,7 +19,31 @@
 
 > [!NOTE]
 >
-> Heap size comes from `performance.memory`, which only Chromium-based browsers (Chrome, Edge, Opera, Brave) provide. Chrome rounds the values and refreshes them rarely. Start it with `--enable-precise-memory-info` to see exact values every second.
+> Heap size comes from `performance.memory`, which only Chromium-based browsers (Chrome, Edge, Opera, Brave) provide. Chrome rounds the values and refreshes them rarely. Start it with `--enable-precise-memory-info` to see exact values every second ([how](#exact-values-in-chrome-)).
+
+## Exact values in Chrome 🎯
+
+Chrome reads the flag only when it starts, so a window of an already running Chrome ignores it. The commands below open a separate Chrome profile, so you do not have to quit the one you use.
+
+**macOS** (Terminal):
+
+```bash
+open -na "Google Chrome" --args --enable-precise-memory-info --user-data-dir="$TMPDIR/memory-doctor-chrome" https://piecioshka.github.io/memory-doctor/
+```
+
+**Windows** (PowerShell):
+
+```powershell
+Start-Process chrome -ArgumentList '--enable-precise-memory-info', "--user-data-dir=$env:TEMP\memory-doctor-chrome", 'https://piecioshka.github.io/memory-doctor/'
+```
+
+**Linux** (terminal, use `chromium` instead of `google-chrome` if that is your browser):
+
+```bash
+google-chrome --enable-precise-memory-info --user-data-dir=/tmp/memory-doctor-chrome https://piecioshka.github.io/memory-doctor/
+```
+
+The chart should now move every second.
 
 ## Screenshots 📸
 
